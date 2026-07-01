@@ -1,0 +1,48 @@
+import requests
+import json
+from dotenv import load_dotenv
+import os
+from datetime import datetime
+
+load_dotenv()
+
+SPLUNK_TOKEN = os.getenv("31554d9a-af2d-4615-b25b-b9f2601c56ed")
+SPLUNK_URL   = os.getenv("http://localhost:8088/services/collector/event")
+
+# Fake test event
+test_event = {
+    "email_from":          "test@example.com",
+    "email_subject":       "TEST: Pipeline verification",
+    "phishing_risk_level": "LOW",
+    "phishing_risk_score": 0,
+    "phishing_indicators": [],
+    "url_scan_results":    [],
+    "attachment_results":  [],
+    "total_urls_found":    0,
+    "total_attachments":   0,
+    "analyzer_version":    "1.0"
+}
+
+headers = {
+    "Authorization": f"Splunk {SPLUNK_TOKEN}",
+    "Content-Type": "application/json"
+}
+
+payload = {
+    "time":       datetime.utcnow().timestamp(),
+    "index":      "email_security",
+    "sourcetype": "email_security",
+    "source":     "test_script",
+    "event":      test_event
+}
+
+response = requests.post(SPLUNK_URL, headers=headers,
+                         data=json.dumps(payload), verify=False)
+
+print(f"Status: {response.status_code}")
+print(f"Response: {response.text}")
+
+if response.status_code == 200:
+    print("✅ Pipeline working! Check Splunk now.")
+else:
+    print("❌ Something is wrong. Check your SPLUNK_TOKEN and SPLUNK_URL in .env")
